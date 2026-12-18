@@ -19,6 +19,7 @@ import { AudioManager } from "@/components/AudioManager";
 import { CliMode } from "@/components/CliMode";
 import { Cursor } from "@/components/Cursor";
 import { ScrollHelper } from "@/components/ScrollHelper";
+import { DevOpsPassport } from "@/components/DevOpsPassport";
 
 export default function Home() {
   const [isPipelineComplete, setIsPipelineComplete] = useState(false);
@@ -49,6 +50,7 @@ export default function Home() {
 
       <Navbar onOpenCli={() => setIsCliMode(true)} />
       <div className="flex flex-col w-full pb-24 md:pb-0 transition-all duration-300">
+        <DevOpsPassport />
         <ThemeToggle />
         <LiveMetrics />
         <Hero />
