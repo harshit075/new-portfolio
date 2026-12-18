@@ -1,0 +1,326 @@
+<!doctype html>
+<!--
+  3D Hexagonal Pencil — Inspired by Naveen Meena (https://arteffects.inaveenmeena.com/pencil/)
+  Self-contained zero-build HTML file: open directly in any browser (three.js 0.160.0 loaded from CDN).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Pencil · Apsara &amp; Natraj</title>
+<style>
+  @font-face {
+    font-family: "Excalifont";
+    src: url("https://cdn.jsdelivr.net/gh/excalidraw/excalidraw@master/packages/excalidraw/fonts/Excalifont/Excalifont-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #f3f2ee;
+    color: #121211;
+    font-family: "Excalifont", system-ui, sans-serif;
+  }
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  .options {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    translate: -50% 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+  }
+  .options button {
+    font: 500 14px/1 "Excalifont", system-ui, sans-serif;
+    padding: 10px 14px;
+    border: 1px solid rgba(18, 18, 17, .15);
+    border-radius: 999px;
+    background: #fff;
+    color: inherit;
+    cursor: pointer;
+  }
+  .options button[aria-pressed="true"] {
+    background: #121211;
+    border-color: #121211;
+    color: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    html, body { background: #1b1b1a; color: #ecebe7; color-scheme: dark; }
+    .options button { background: #2a2a28; border-color: rgba(236, 235, 231, .16); }
+    .options button[aria-pressed="true"] { background: #ecebe7; border-color: #ecebe7; color: #121211; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  },
+  "integrity": {
+    "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js": "sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv",
+    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js": "sha384-ZGqh+dJjt6z9NHsWYYt+TPDFj8y+2If7naI6a6AkkyNZyH51CVS3HTWFh0njp4k6"
+  }
+}
+</script>
+</head>
+<body>
+<canvas aria-label="A pencil turning slowly on its own length. Drag to turn it in your hand."></canvas>
+<div class="options" role="group" aria-label="Options"></div>
+<script type="module">
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const START = "apsara";
+
+const PENCILS = {
+  apsara: {
+    label: "Apsara",
+    faces: ["#d9dade", "#111114"],
+    cap: 0x0d0d10,
+  },
+  natraj: {
+    label: "Natraj",
+    face: "#c3161c",
+    stripe: "#121214",
+    ring: 0xf2f0ea,
+    cap: 0x0d0d10,
+  },
+};
+
+const std = (color, roughness = 0.55, metalness = 0) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness });
+
+function add(parent, geo, mat, y) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.y = y;
+  m.castShadow = true;
+  parent.add(m);
+  return m;
+}
+
+function faceTexture(paint) {
+  const t = document.createElement("canvas");
+  t.width = 600;
+  t.height = 8;
+  const g = t.getContext("2d");
+  for (let i = 0; i < 6; i++) paint(g, i * 100);
+  const tex = new THREE.CanvasTexture(t);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function makePencil(style = START) {
+  const s = PENCILS[style] ?? PENCILS[START];
+  const lead = new THREE.Group();
+  const wood = std(0xe6c490, 0.7);
+  const graphite = std(0x2b2b30, 0.5);
+
+  add(lead, new THREE.ConeGeometry(0.17, 0.5, 6).rotateX(Math.PI), wood, 0.25);
+  add(lead, new THREE.ConeGeometry(0.06, 0.18, 12).rotateX(Math.PI), graphite, 0.09);
+
+  const tex = s.faces
+    ? faceTexture((g, x) => {
+        g.fillStyle = s.faces[(x / 100) % 2];
+        g.fillRect(x, 0, 100, 8);
+      })
+    : faceTexture((g, x) => {
+        g.fillStyle = s.face;
+        g.fillRect(x, 0, 100, 8);
+        g.fillStyle = s.stripe;
+        g.fillRect(x + 36, 0, 28, 8);
+      });
+
+  const barrel = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.6,
+    metalness: 0.1,
+    flatShading: true,
+  });
+  const end = std(0x111114, 0.4);
+  add(lead, new THREE.CylinderGeometry(0.17, 0.17, 4.9, 6), [barrel, end, end], 2.95);
+
+  if (s.ring) {
+    add(lead, new THREE.CylinderGeometry(0.173, 0.173, 0.05, 6), std(s.ring, 0.4), 5.265);
+  }
+  add(lead, new THREE.CylinderGeometry(0.172, 0.172, 0.22, 6), std(s.cap, 0.3), 5.4);
+  return lead;
+}
+
+function mountPencil(canvas, { style = START, moving = () => true, maxPixelRatio = 1.75 } = {}) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    preserveDrawingBuffer: true,
+  });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, maxPixelRatio));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(
+    new RoomEnvironment(),
+    0.04
+  ).texture;
+  scene.environmentIntensity = 0.95;
+
+  const camera = new THREE.PerspectiveCamera(20, 1, 1, 400);
+  camera.position.z = 100;
+
+  const sun = new THREE.DirectionalLight(0xffffff, 1.05);
+  sun.position.set(-5, 9, 40);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.radius = 22;
+  sun.shadow.blurSamples = 12;
+  Object.assign(sun.shadow.camera, {
+    left: -30,
+    right: 30,
+    top: 30,
+    bottom: -30,
+    near: 1,
+    far: 120,
+  });
+  scene.add(sun);
+
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(300, 300),
+    new THREE.ShadowMaterial({ opacity: 0.12 })
+  );
+  floor.position.z = -6;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const holder = new THREE.Group();
+  const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.42, 0.18, -1.08));
+  holder.quaternion.copy(restQ);
+  scene.add(holder);
+
+  const axis = new THREE.Group();
+  holder.add(axis);
+
+  let lead = null;
+  function setStyle(key) {
+    if (lead) {
+      axis.remove(lead);
+      lead.traverse((o) => {
+        o.geometry?.dispose();
+        [o.material].flat().forEach((m) => {
+          m?.map?.dispose();
+          m?.dispose();
+        });
+      });
+    }
+    lead = makePencil(key);
+    lead.position.y = -2.75;
+    axis.add(lead);
+  }
+  setStyle(style);
+
+  let sized = "";
+  function resize() {
+    const w = Math.max(1, canvas.clientWidth);
+    const h = Math.max(1, canvas.clientHeight);
+    if (sized === `${w}x${h}`) return;
+    sized = `${w}x${h}`;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    const worldH = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const worldW = worldH * camera.aspect;
+    holder.scale.setScalar((Math.min(worldW * 0.95, worldH * 1.25) / 5.5) * 0.72);
+    holder.position.y = worldH * 0.04;
+    if (renderer.info.render.frame) renderer.render(scene, camera);
+  }
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+
+  const SPIN = 0.45;
+  let pace = 0;
+  const held = { on: false, x: 0, y: 0, rx: 0, ry: 0, vx: 0, vy: 0 };
+  const dragQ = new THREE.Quaternion();
+  const dragE = new THREE.Euler();
+
+  canvas.style.cursor = "grab";
+  canvas.addEventListener("pointerdown", (e) => {
+    Object.assign(held, { on: true, x: e.clientX, y: e.clientY });
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = "grabbing";
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!held.on) return;
+    held.vy = (e.clientX - held.x) * 0.012;
+    held.vx = (e.clientY - held.y) * 0.012;
+    held.ry += held.vy;
+    held.rx += held.vx;
+    held.x = e.clientX;
+    held.y = e.clientY;
+  });
+  const letGo = () => {
+    held.on = false;
+    canvas.style.cursor = "grab";
+  };
+  canvas.addEventListener("pointerup", letGo);
+  canvas.addEventListener("pointercancel", letGo);
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!held.on) {
+      held.vx += (-held.rx * 26 - held.vx * 7) * dt;
+      held.vy += (-held.ry * 26 - held.vy * 7) * dt;
+      held.rx += held.vx * dt;
+      held.ry += held.vy * dt;
+    }
+    holder.quaternion.copy(dragQ.setFromEuler(dragE.set(held.rx, held.ry, 0))).multiply(restQ);
+    pace = Math.min(1, Math.max(0, pace + (moving() ? dt : -dt) / 0.6));
+    axis.rotation.y += SPIN * dt * pace * pace * (3 - 2 * pace);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  return { setStyle };
+}
+
+const canvas = document.querySelector("canvas");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const moving = () => !calm && !document.hidden;
+
+function choices(list, pick) {
+  const box = document.querySelector(".options");
+  for (const [key, option] of Object.entries(list)) {
+    const b = Object.assign(document.createElement("button"), {
+      type: "button",
+      textContent: option.label,
+    });
+    b.setAttribute("aria-pressed", String(key === START));
+    b.addEventListener("click", () => {
+      box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      pick(key);
+    });
+    box.append(b);
+  }
+}
+
+const piece = mountPencil(canvas, { moving });
+choices(PENCILS, (key) => piece.setStyle(key));
+</script>
+</body>
+</html>
+

@@ -1,6 +1,18 @@
 @import url('https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Share+Tech+Mono&family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Excalifont";
+  src: url("https://cdn.jsdelivr.net/gh/excalidraw/excalidraw@master/packages/excalidraw/fonts/Excalifont/Excalifont-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.font-handwritten {
+  font-family: "Excalifont", "Virgil", "Comic Sans MS", cursive;
+}
+
 :root {
   --background: #f1f1e6;       /* Hacker House light beige background */
   --foreground: #1c2b21;       /* Deep forest green/black text */

@@ -1,0 +1,277 @@
+<!doctype html>
+<!--
+  35mm Film Strip — Inspired by Naveen Meena (https://arteffects.inaveenmeena.com/reel/)
+  Self-contained zero-build HTML file: open directly in any browser.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>35mm Film Strip · NM 5219</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono&display=swap">
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #f3f2ee;
+    color: #121211;
+    font-family: system-ui, sans-serif;
+  }
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: pan-y;
+  }
+  @media (prefers-color-scheme: dark) {
+    html, body {
+      background: #1b1b1a;
+      color: #ecebe7;
+      color-scheme: dark;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas aria-label="A 35mm film strip running across the page in a slow wave. Drag sideways to pull it."></canvas>
+<script type="module">
+const H = 96;
+const PITCH = Math.round(H * 1.56);
+const EXTRA = 140;
+const S = 2; // 2x Retina off-screen paint scale
+
+function mountReel(canvas, {
+  sheet = null,
+  frames = 24,
+  cols = 10,
+  cellW = 378,
+  cellH = 180,
+  edge = "NM 5219",
+  moving = () => true,
+  onScreen = () => true,
+} = {}) {
+  const FILM_W = PITCH * frames;
+  const film = document.createElement("canvas");
+  let photos = null;
+
+  function placeholder(g, i, x, y, w, h) {
+    const hue = (i * 47) % 360;
+    const grad = g.createLinearGradient(x, y, x + w, y + h);
+    grad.addColorStop(0, `hsl(${hue} 22% 46%)`);
+    grad.addColorStop(1, `hsl(${(hue + 40) % 360} 26% 30%)`);
+    g.fillStyle = grad;
+    g.fillRect(x, y, w, h);
+    g.fillStyle = "rgba(255,255,255,.75)";
+    g.font = `600 ${h * 0.34}px system-ui, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(String(i + 1), x + w / 2, y + h / 2);
+  }
+
+  function paintFilm() {
+    film.width = (FILM_W + EXTRA) * S;
+    film.height = H * S;
+    const g = film.getContext("2d");
+    g.roundRect ??= g.rect;
+    g.scale(S, S);
+
+    const base = g.createLinearGradient(0, 0, 0, H);
+    base.addColorStop(0, "#2c2c2a");
+    base.addColorStop(0.5, "#1d1d1c");
+    base.addColorStop(1, "#2c2c2a");
+
+    const m = H * 0.17;
+    const fh = H - m * 2;
+
+    const frame = (i, x) => {
+      g.save();
+      g.beginPath();
+      g.roundRect(x + 7, m, PITCH - 14, fh, 3);
+      g.clip();
+      g.filter = "saturate(.9) contrast(1.02)";
+      if (photos) {
+        g.drawImage(
+          photos,
+          (i % cols) * cellW,
+          Math.floor(i / cols) * cellH,
+          cellW,
+          cellH,
+          x + 7,
+          m,
+          PITCH - 14,
+          fh
+        );
+      } else {
+        placeholder(g, i, x + 7, m, PITCH - 14, fh);
+      }
+      g.restore();
+
+      g.save();
+      g.fillStyle = "#9a9a95";
+      g.font = `${H * 0.075}px "Geist Mono", ui-monospace, monospace`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.translate(x + 3.4, H / 2);
+      g.rotate(-Math.PI / 2);
+      g.fillText(`${edge}  ${String(i + 1).padStart(2, "0")}A`, 0, 0);
+      g.restore();
+    };
+
+    // Smoked graphite base + faint silver hairlines
+    g.fillStyle = base;
+    g.fillRect(0, 0, FILM_W + EXTRA, H);
+    g.fillStyle = "rgba(255,255,255,.08)";
+    g.fillRect(0, 0, FILM_W + EXTRA, 0.6);
+    g.fillRect(0, H - 0.6, FILM_W + EXTRA, 0.6);
+
+    // Paint frames, repeating first frames past the end for a seamless loop
+    for (let i = 0; i * PITCH < FILM_W + EXTRA; i++) {
+      frame(i % frames, i * PITCH);
+    }
+
+    // Sprocket holes punched right through with destination-out
+    g.globalCompositeOperation = "destination-out";
+    const hole = H * 0.075;
+    const hh = H * 0.085;
+    const gap = PITCH / 8;
+    for (let x = gap / 2; x < FILM_W + EXTRA; x += gap) {
+      for (const y of [H * 0.045, H - H * 0.045 - hh]) {
+        g.beginPath();
+        g.roundRect(x - hole / 2, y, hole, hh, 1.2);
+        g.fill();
+      }
+    }
+
+    // Gloss along the remaining base
+    g.globalCompositeOperation = "source-atop";
+    const gloss = g.createLinearGradient(0, 0, 0, H);
+    gloss.addColorStop(0, "rgba(255,255,255,.2)");
+    gloss.addColorStop(0.1, "rgba(255,255,255,.03)");
+    gloss.addColorStop(0.5, "rgba(255,255,255,0)");
+    gloss.addColorStop(0.9, "rgba(255,255,255,.03)");
+    gloss.addColorStop(1, "rgba(255,255,255,.14)");
+    g.fillStyle = gloss;
+    g.fillRect(0, 0, FILM_W + EXTRA, H);
+  }
+
+  if (sheet) {
+    const img = new Image();
+    img.onload = () => { photos = img; paintFilm(); };
+    img.onerror = paintFilm;
+    img.src = sheet;
+  } else {
+    paintFilm();
+  }
+
+  const ctx = canvas.getContext("2d");
+  let w = 0, h = 0, dpr = 1, scale = 1, drawn = false;
+
+  function resize() {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    const cw = Math.max(1, canvas.clientWidth);
+    const ch = Math.max(1, canvas.clientHeight);
+    if (d === dpr && cw === w && ch === h) return;
+    dpr = d; w = cw; h = ch;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    scale = Math.min(1, Math.max(0.55, w / 900));
+    if (drawn) draw(performance.now());
+  }
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+
+  const STEP = 3;
+  const pointAt = (x, t) => {
+    const k = (x / w) * Math.PI * 2 * 0.9;
+    return h * 0.5 + Math.sin(k + t * 0.35) * h * 0.2 + Math.sin(k * 0.5 - t * 0.2) * h * 0.06;
+  };
+
+  const PACE = 42;
+  let offset = 0, speed = 0, held = false, lastX = 0, lastT = 0;
+  canvas.style.cursor = "grab";
+  canvas.addEventListener("pointerdown", (e) => {
+    held = true;
+    lastX = e.clientX;
+    lastT = performance.now();
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = "grabbing";
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!held) return;
+    const now = performance.now();
+    const dx = e.clientX - lastX;
+    offset -= dx / scale;
+    speed = -dx / scale / Math.max(0.008, (now - lastT) / 1000);
+    lastX = e.clientX;
+    lastT = now;
+  });
+  const letGo = () => { held = false; canvas.style.cursor = "grab"; };
+  canvas.addEventListener("pointerup", letGo);
+  canvas.addEventListener("pointercancel", letGo);
+
+  let last = performance.now(), t = 0;
+  function draw(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (onScreen() && film.width) {
+      const play = moving();
+      if (!held) {
+        speed += ((play ? PACE : 0) - speed) * Math.min(1, dt * 1.6);
+        offset += speed * dt;
+      }
+      if (play) t += dt;
+
+      const sh = H * scale;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      // Blurred dark stroke under the strip for its shadow
+      ctx.save();
+      ctx.filter = `blur(${Math.round(sh * 0.16)}px)`;
+      ctx.strokeStyle = "rgba(18, 18, 17, .22)";
+      ctx.lineWidth = sh * 0.82;
+      ctx.beginPath();
+      for (let x = -40; x <= w + 40; x += 12) {
+        ctx.lineTo(x, pointAt(x, t) + sh * 0.24);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Thin slices along the wave, sampling film by arc-length distance
+      let s = 0, px = -40, py = pointAt(px, t);
+      for (let x = -40 + STEP; x <= w + 40 + STEP; x += STEP) {
+        const y = pointAt(x, t);
+        const len = Math.hypot(x - px, y - py);
+        let u = (offset + s) % FILM_W;
+        if (u < 0) u += FILM_W;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(Math.atan2(y - py, x - px));
+        ctx.drawImage(film, u * S, 0, (len / scale + 1) * S, H * S, 0, -sh / 2, len + 0.6, sh);
+        ctx.restore();
+        s += len / scale;
+        px = x;
+        py = y;
+      }
+      drawn = true;
+    }
+  }
+
+  const loop = (now) => { draw(now); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+
+const canvas = document.querySelector("canvas");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let visible = true;
+new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.05 }).observe(canvas);
+const moving = () => !calm && !document.hidden;
+const onScreen = () => visible && !document.hidden;
+
+mountReel(canvas, { moving, onScreen });
+</script>
+</body>
+</html>
