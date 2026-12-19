@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SeverityLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+  INFO
+}
+
+model User {
+  id           String             @id @default(cuid())
+  email        String             @unique
+  name         String
+  passwordHash String
+  role         Role               @default(ADMIN)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  articles     Article[]
+  activityLogs AdminActivityLog[]
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  articles    Article[]
+
+  @@index([slug])
+}
+
+model Tag {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  slug      String       @unique
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  articles  ArticleTag[]
+
+  @@index([slug])
+}
+
+model Article {
+  id              String        @id @default(cuid())
+  title           String
+  slug            String        @unique
+  excerpt         String
+  coverImage      String?
+  content         String
+  status          ArticleStatus @default(DRAFT)
+  featured        Boolean       @default(false)
+  readingTime     Int           @default(5)
+  publishedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // SEO Metadata
+  seoTitle        String?
+  seoDescription  String?
+  ogImage         String?
+  canonicalUrl    String?
+
+  // Optional Structured Security Article Metadata
+  isSecurity      Boolean       @default(false)
+  cveId           String?
+  cvssScore       String?
+  cvssVersion     String?
+  affectedProduct String?
+  vulnClass       String?
+  severity        SeverityLevel?
+  researchStatus  String?
+  disclosureStatus String?
+  remediation     String?
+  securityRefs    String?
+  testingEnv      String?
+  disclosureNotes String?
+  labOnlyWarning  Boolean       @default(false)
+
+  // Relations
+  authorId        String
+  author          User          @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  categoryId      String
+  category        Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  tags            ArticleTag[]
+
+  @@index([slug])
+  @@index([status, publishedAt])
+  @@index([categoryId, status])
+  @@index([featured, status])
+}
+
+model ArticleTag {
+  articleId String
+  tagId     String
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@index([tagId])
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  summary     String
+  stack       String[]
+  repoUrl     String?
+  liveUrl     String?
+  featured    Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([slug])
+  @@index([featured])
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  filename  String
+  url       String
+  mimeType  String
+  sizeBytes Int
+  altText   String?
+  createdAt DateTime @default(now())
+}
+
+model SiteSettings {
+  id                 String   @id @default("default")
+  siteName           String   @default("It Works With")
+  tagline            String   @default("Exploring. Securing. Building.")
+  description        String   @default("A personal space for engineering thoughts, security research, infrastructure experiments and things worth sharing.")
+  authorName         String   @default("Harshit Borana")
+  currentlyExploring String   @default("eBPF runtime observability, Kubernetes Gateway API, and supply-chain attestation with Sigstore.")
+  contactEmail       String   @default("harshit@itworkswith.harshitborana.cloud")
+  githubUrl          String   @default("https://github.com/harshit075")
+  linkedinUrl        String   @default("https://linkedin.com/in/harshitborana")
+  updatedAt          DateTime @updatedAt
+}
+
+model AdminActivityLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([entityType, createdAt])
+}
+
