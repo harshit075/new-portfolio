@@ -58,12 +58,25 @@ export function FlyingGuideBot({
     return () => window.removeEventListener("click", onAnyClick);
   }, [ready, reducedMotion]);
 
+  const [viewport, setViewport] = useState<{ w: number; h: number }>(() => {
+    if (typeof window === "undefined") return { w: 1200, h: 800 };
+    return { w: window.innerWidth, h: window.innerHeight };
+  });
+
+  useEffect(() => {
+    const onResize = () => {
+      setViewport({ w: window.innerWidth, h: window.innerHeight });
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
   if (!ready) return null;
 
   const targetPos = docked
     ? {
-        x: typeof window !== "undefined" && window.innerWidth < 768 ? 56 : 112,
-        y: typeof window !== "undefined" ? window.innerHeight - 108 : 540,
+        x: viewport.w < 768 ? 36 : 112,
+        y: viewport.w < 768 ? viewport.h - 116 : viewport.h - 108,
       }
     : pos;
 
@@ -105,17 +118,17 @@ export function FlyingGuideBot({
                 rotate: { duration: 0.55, ease: "easeOut" },
               }
         }
-        className="pointer-events-auto group relative flex items-center justify-center w-20 h-20 cursor-pointer focus:outline-none"
+        className="pointer-events-auto group relative flex items-center justify-center w-14 h-14 md:w-20 md:h-20 cursor-pointer focus:outline-none"
         title="OpsBot"
       >
         <span
           aria-hidden="true"
-          className="absolute bottom-1 w-14 h-4 rounded-full bg-cyan-400/45 blur-md group-hover:bg-cyan-300/70 transition-colors"
+          className="absolute bottom-1 w-10 md:w-14 h-3 md:h-4 rounded-full bg-cyan-400/45 blur-md group-hover:bg-cyan-300/70 transition-colors"
         />
 
         <svg
           viewBox="0 0 120 110"
-          className="w-20 h-20 drop-shadow-[0_10px_18px_rgba(0,0,0,0.45)]"
+          className="w-14 h-14 md:w-20 md:h-20 drop-shadow-[0_10px_18px_rgba(0,0,0,0.45)]"
           aria-hidden="true"
         >
           <defs>

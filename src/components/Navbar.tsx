@@ -87,7 +87,7 @@ export function Navbar({
       initial={{ opacity: 0, scale: 0.8 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.8, ease: "easeOut" }}
-      className="fixed bottom-6 md:bottom-auto md:top-1/2 left-1/2 md:left-8 -translate-x-1/2 md:-translate-x-0 md:-translate-y-1/2 w-[90%] max-w-sm md:w-16 md:max-w-none h-16 md:h-auto md:py-8 rounded-full bg-bg-secondary/40 backdrop-blur-xl border border-white/10 dark:border-white/5 shadow-[0_8px_32px_rgba(0,0,0,0.2)] dark:shadow-[0_8px_32px_rgba(0,255,255,0.05)] flex md:flex-col items-center justify-around md:justify-center md:gap-8 z-50"
+      className="fixed bottom-4 md:bottom-auto md:top-1/2 left-1/2 md:left-8 -translate-x-1/2 md:-translate-x-0 md:-translate-y-1/2 w-[95%] max-w-md md:w-16 md:max-w-none h-14 md:h-auto px-2 md:px-0 md:py-8 rounded-full bg-bg-secondary/40 backdrop-blur-xl border border-white/10 dark:border-white/5 shadow-[0_8px_32px_rgba(0,0,0,0.2)] dark:shadow-[0_8px_32px_rgba(0,255,255,0.05)] flex md:flex-col items-center justify-between md:justify-center md:gap-8 overflow-x-auto md:overflow-visible z-50"
     >
       {navItems.map((item) => {
         const Icon = item.icon;
@@ -97,7 +97,7 @@ export function Navbar({
           <button
             key={item.id}
             onClick={() => scrollToSection(item.id)}
-            className="relative group flex flex-col items-center p-3 outline-none"
+            className="relative group flex flex-col items-center p-2 md:p-3 shrink-0 outline-none"
             title={item.label}
           >
             {/* Active background glow */}
@@ -129,7 +129,7 @@ export function Navbar({
       <div className="hidden md:block w-8 h-[1px] bg-white/10 my-2" />
       <button
         onClick={onOpenCli}
-        className="relative group flex flex-col items-center p-3 outline-none"
+        className="relative group flex flex-col items-center p-2 md:p-3 shrink-0 outline-none"
         title="CLI Mode"
       >
         <Terminal className="w-5 h-5 md:w-6 md:h-6 relative z-10 transition-colors duration-300 text-[#58a6ff] group-hover:text-cyan drop-shadow-[0_0_8px_rgba(88,166,255,0.5)]" />
@@ -144,7 +144,7 @@ export function Navbar({
       <button
         type="button"
         onClick={openItWorksWith}
-        className="relative group flex flex-col items-center p-3 outline-none cursor-pointer"
+        className="relative group flex flex-col items-center p-2 md:p-3 shrink-0 outline-none cursor-pointer"
         title="It Works With"
         aria-label="Visit It Works With publication"
       >
@@ -164,7 +164,7 @@ export function Navbar({
           aria-pressed={botDocked}
           aria-label={botDocked ? "Let OpsBot roam" : "Seat OpsBot by sidebar"}
           data-testid="navbar-bot-dock-btn"
-          className="relative group flex flex-col items-center p-3 outline-none cursor-pointer"
+          className="relative group flex flex-col items-center p-2 md:p-3 shrink-0 outline-none cursor-pointer"
           title={botDocked ? "Unseat Bot" : "Seat Bot"}
         >
           <Bot

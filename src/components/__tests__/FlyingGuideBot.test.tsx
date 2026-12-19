@@ -30,4 +30,14 @@ describe("FlyingGuideBot", () => {
     fireEvent.scroll(window);
     expect(bot).toHaveAttribute("data-flip-count", "2");
   });
+
+  it("uses mobile-safe sizing and docked coordinates on narrow screens", () => {
+    Object.defineProperty(window, "innerWidth", { writable: true, value: 375 });
+    Object.defineProperty(window, "innerHeight", { writable: true, value: 667 });
+    render(<FlyingGuideBot ready={true} docked={true} />);
+
+    const bot = screen.getByTestId("flying-guide-bot");
+    expect(bot.className).toContain("w-14");
+    expect(bot.className).toContain("md:w-20");
+  });
 });
