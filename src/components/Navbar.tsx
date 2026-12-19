@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Home, Briefcase, User, Code, Mail, Terminal, Trophy, BookOpen } from "lucide-react";
+import { Home, Briefcase, User, Code, Mail, Terminal, Trophy, BookOpen, Bot } from "lucide-react";
 import { motion } from "framer-motion";
 
 const navItems = [
@@ -13,7 +13,15 @@ const navItems = [
   { id: "contact", label: "Get In Touch", icon: Mail },
 ];
 
-export function Navbar({ onOpenCli }: { onOpenCli: () => void }) {
+export function Navbar({
+  onOpenCli,
+  botDocked = false,
+  onToggleBotDock,
+}: {
+  onOpenCli: () => void;
+  botDocked?: boolean;
+  onToggleBotDock?: () => void;
+}) {
   const [activeSection, setActiveSection] = useState("hero");
 
   useEffect(() => {
@@ -147,6 +155,32 @@ export function Navbar({ onOpenCli }: { onOpenCli: () => void }) {
           <span className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-foreground" />
         </span>
       </button>
+
+      {/* Seat / Free OpsBot Button */}
+      {onToggleBotDock && (
+        <button
+          type="button"
+          onClick={onToggleBotDock}
+          aria-pressed={botDocked}
+          aria-label={botDocked ? "Let OpsBot roam" : "Seat OpsBot by sidebar"}
+          data-testid="navbar-bot-dock-btn"
+          className="relative group flex flex-col items-center p-3 outline-none cursor-pointer"
+          title={botDocked ? "Unseat Bot" : "Seat Bot"}
+        >
+          <Bot
+            className={`w-5 h-5 md:w-6 md:h-6 relative z-10 transition-colors duration-300 ${
+              botDocked
+                ? "text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]"
+                : "text-text-muted group-hover:text-amber-300"
+            }`}
+          />
+
+          <span className="hidden md:block absolute left-full ml-6 px-3 py-1.5 bg-foreground text-background text-xs font-bold uppercase tracking-widest rounded shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+            {botDocked ? "Free Bot" : "Seat Bot"}
+            <span className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-foreground" />
+          </span>
+        </button>
+      )}
     </motion.nav>
   );
 }

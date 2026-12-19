@@ -20,10 +20,12 @@ import { CliMode } from "@/components/CliMode";
 import { Cursor } from "@/components/Cursor";
 import { ScrollHelper } from "@/components/ScrollHelper";
 import { DevOpsPassport } from "@/components/DevOpsPassport";
+import { FlyingGuideBot } from "@/components/FlyingGuideBot";
 
 export default function Home() {
   const [isPipelineComplete, setIsPipelineComplete] = useState(false);
   const [isCliMode, setIsCliMode] = useState(false);
+  const [botDocked, setBotDocked] = useState(true);
 
   // Listen for re-triggering of the pipeline loader from CLI or StatusPage
   useEffect(() => {
@@ -48,7 +50,16 @@ export default function Home() {
         )}
       </AnimatePresence>
 
-      <Navbar onOpenCli={() => setIsCliMode(true)} />
+      <Navbar
+        onOpenCli={() => setIsCliMode(true)}
+        botDocked={botDocked}
+        onToggleBotDock={() => setBotDocked((d) => !d)}
+      />
+      <FlyingGuideBot
+        ready={isPipelineComplete}
+        docked={botDocked}
+        onToggleDock={() => setBotDocked((d) => !d)}
+      />
       <div className="flex flex-col w-full pb-24 md:pb-0 transition-all duration-300">
         <DevOpsPassport />
         <ThemeToggle />
