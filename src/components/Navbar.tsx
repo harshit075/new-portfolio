@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Home, Briefcase, User, Code, Mail, Terminal, Trophy } from "lucide-react";
+import { Home, Briefcase, User, Code, Mail, Terminal, Trophy, BookOpen } from "lucide-react";
 import { motion } from "framer-motion";
 
 const navItems = [
@@ -41,6 +41,37 @@ export function Navbar({ onOpenCli }: { onOpenCli: () => void }) {
     if (section) {
       section.scrollIntoView({ behavior: "smooth" });
     }
+  };
+
+  const openItWorksWith = () => {
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.055 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.055);
+          osc.stop(now + idx * 0.055 + 0.24);
+        });
+      }
+    } catch {
+      // Ignore Web Audio restrictions and navigate immediately
+    }
+    setTimeout(() => {
+      window.location.assign("https://itworkswith.harshitborana.cloud");
+    }, 260);
   };
 
   return (
@@ -97,6 +128,22 @@ export function Navbar({ onOpenCli }: { onOpenCli: () => void }) {
         
         <span className="hidden md:block absolute left-full ml-6 px-3 py-1.5 bg-foreground text-background text-xs font-bold uppercase tracking-widest rounded shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
           CLI Mode
+          <span className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-foreground" />
+        </span>
+      </button>
+
+      {/* It Works With Publication Button */}
+      <button
+        type="button"
+        onClick={openItWorksWith}
+        className="relative group flex flex-col items-center p-3 outline-none cursor-pointer"
+        title="It Works With"
+        aria-label="Visit It Works With publication"
+      >
+        <BookOpen className="w-5 h-5 md:w-6 md:h-6 relative z-10 transition-colors duration-300 text-emerald-400 group-hover:text-emerald-300 drop-shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
+
+        <span className="hidden md:block absolute left-full ml-6 px-3 py-1.5 bg-foreground text-background text-xs font-bold uppercase tracking-widest rounded shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+          It Works With
           <span className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-foreground" />
         </span>
       </button>
