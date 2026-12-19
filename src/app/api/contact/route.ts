@@ -37,7 +37,14 @@ export async function POST(req: NextRequest) {
         }
       });
 
-      const mailOptions: any = {
+      const mailOptions: {
+        from: string;
+        to: string;
+        subject: string;
+        text: string;
+        replyTo: string;
+        attachments?: Array<{ filename: string; content: Buffer }>;
+      } = {
         from: process.env.EMAIL_USER || 'harshitborana75@gmail.com',
         to: 'harshitborana75@gmail.com',
         subject: subject ? `Portfolio Contact: ${subject}` : `New Portfolio Contact from ${name}`,
@@ -57,7 +64,7 @@ export async function POST(req: NextRequest) {
 
       await transporter.sendMail(mailOptions);
       console.log('Successfully sent contact email from:', name);
-    } catch (emailError: any) {
+    } catch (emailError: unknown) {
       console.error('Error sending email:', emailError);
       if (!dbSaved) {
         return NextResponse.json({ error: 'Failed to save or send message' }, { status: 500 });
@@ -65,7 +72,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ success: true, message: 'Message received successfully' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in contact form handler:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

@@ -73,6 +73,7 @@ export function Navbar({
           osc.start(now + idx * 0.055);
           osc.stop(now + idx * 0.055 + 0.24);
         });
+        setTimeout(() => void ctx.close().catch(() => {}), 450);
       }
     } catch {
       // Ignore Web Audio restrictions and navigate immediately

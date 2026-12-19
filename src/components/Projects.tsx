@@ -542,11 +542,15 @@ function ProjectCard({ project, isEven }: { project: ProjectType; isEven: boolea
               <div className="text-[10px] md:text-xs font-mono leading-relaxed whitespace-pre">
                 <div className="text-[#c9d1d9] font-mono">
                   {project.iacCode.split('\n').map((line, i) => {
-                    let highlighted = line;
-                    if (line.trim().startsWith('//')) {
-                      highlighted = `<span style="color:#8b949e">${line}</span>`;
+                    const escaped = line
+                      .replace(/&/g, '&amp;')
+                      .replace(/</g, '&lt;')
+                      .replace(/>/g, '&gt;');
+                    let highlighted = escaped;
+                    if (escaped.trim().startsWith('//')) {
+                      highlighted = `<span style="color:#8b949e">${escaped}</span>`;
                     } else {
-                      highlighted = line
+                      highlighted = escaped
                         .replace(/("[^"]*")/g, '<span style="color:#a5d6ff">$1</span>')
                         .replace(/('[^']*')/g, '<span style="color:#a5d6ff">$1</span>')
                         .replace(/^(\s*)([a-zA-Z0-9_-]+):/g, '$1<span style="color:#7ee787">$2</span>:')

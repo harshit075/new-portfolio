@@ -46,23 +46,30 @@ export function AdminAccess() {
   const [error, setError] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Admin PIN (configurable via environment variables)
-  const correctPin = process.env.NEXT_PUBLIC_ADMIN_PIN || '987654321';
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pin === correctPin) {
-      setIsAuthenticated(true);
-      setError(false);
-      setPin('');
-    } else {
+    try {
+      const res = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      });
+      if (res.ok) {
+        setIsAuthenticated(true);
+        setError(false);
+      } else {
+        setError(true);
+      }
+    } catch {
       setError(true);
+    } finally {
       setPin('');
     }
   };
 
   const handleClose = () => {
     setIsOpen(false);
+    void fetch('/api/admin/auth', { method: 'DELETE' }).catch(() => {});
     setTimeout(() => {
       setIsAuthenticated(false);
       setPin('');
